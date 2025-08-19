@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>پیش‌بینی خطر حمله قلبی</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #111827;
+        --muted: #94a3b8;
+        --text: #e5e7eb;
+        --primary: #06b6d4;
+        --danger: #ef4444;
+        --success: #22c55e;
+        --border: #1f2937;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(135deg, #0b1220, #0f172a 40%, #0b1220 100%);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Arial;
+      }
+      header {
+        padding: 24px 16px;
+        text-align: center;
+        background: linear-gradient(
+          90deg,
+          rgba(6, 182, 212, 0.15),
+          transparent,
+          rgba(6, 182, 212, 0.15)
+        );
+        border-bottom: 1px solid var(--border);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 22px;
+      }
+      header p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .container {
+        max-width: 1100px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      @media (max-width: 800px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.02);
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+      }
+      label {
+        font-size: 13px;
+        color: #cbd5e1;
+      }
+      input {
+        background: #0b1220;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        outline: none;
+        font-size: 14px;
+      }
+      input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .error {
+        font-size: 12px;
+        color: var(--danger);
+        min-height: 16px;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      button {
+        background: var(--primary);
+        border: none;
+        color: #001018;
+        font-weight: 700;
+        padding: 12px 16px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .ghost {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .result {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .badge.success {
+        background: rgba(34, 197, 94, 0.12);
+        color: #bbf7d0;
+        border: 1px solid rgba(34, 197, 94, 0.3);
+      }
+      .badge.danger {
+        background: rgba(239, 68, 68, 0.12);
+        color: #fecaca;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+      }
+      .confidence {
+        color: #e2e8f0;
+      }
+      .toast {
+        border: 1px solid var(--border);
+        background: #0b1220;
+        color: #e2e8f0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 13px;
+      }
+      .footer {
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>سامانه کمکی پیش‌بینی خطر حمله قلبی</h1>
+      <p>
+        برای پرستاران و پزشکان — سریع، خوانا، با بازخورد دوستانه و درصد اطمینان
+      </p>
+    </header>
+
+    <div class="container">
+      <div class="card">
+        <h3 style="margin-top: 0">ورود اطلاعات بیمار</h3>
+        <form id="risk-form">
+          <div class="grid">
+            <div class="field">
+              <label for="bmi">شاخص توده بدنی (BMI)</label>
+              <input
+                id="bmi"
+                name="bmi"
+                type="number"
+                min="10"
+                max="60"
+                step="1"
+                required
+              />
+              <div class="hint">بین 10 تا 60</div>
+              <div class="error" data-err="bmi"></div>
+            </div>
+            <div class="field">
+              <label for="age">سن (سال)</label>
+              <input
+                id="age"
+                name="age"
+                type="number"
+                min="12"
+                max="120"
+                step="1"
+                required
+              />
+              <div class="hint">بین 12 تا 120</div>
+              <div class="error" data-err="age"></div>
+            </div>
+            <div class="field">
+              <label for="cholesterol">کلسترول تام (mg/dL)</label>
+              <input
+                id="cholesterol"
+                name="cholesterol"
+                type="number"
+                min="100"
+                max="450"
+                step="1"
+                required
+              />
+              <div class="hint">بین 100 تا 450</div>
+              <div class="error" data-err="cholesterol"></div>
+            </div>
+            <div class="field">
+              <label for="income">درآمد سالانه (واحد دلخواه)</label>
+              <input
+                id="income"
+                name="income"
+                type="number"
+                min="20000"
+                max="400000"
+                step="1"
+                required
+              />
+              <div class="hint">بین 20000 تا 400000</div>
+              <div class="error" data-err="income"></div>
+            </div>
+            <div class="field">
+              <label for="systolic_bp">فشارخون سیستولیک (mmHg)</label>
+              <input
+                id="systolic_bp"
+                name="systolic_bp"
+                type="number"
+                min="80"
+                max="200"
+                step="0.1"
+                required
+              />
+              <div class="hint">بین 80 تا 200</div>
+              <div class="error" data-err="systolic_bp"></div>
+            </div>
+            <div class="field">
+              <label for="diastolic_bp">فشارخون دیاستولیک (mmHg)</label>
+              <input
+                id="diastolic_bp"
+                name="diastolic_bp"
+                type="number"
+                min="50"
+                max="150"
+                step="0.1"
+                required
+              />
+              <div class="hint">بین 50 تا 150</div>
+              <div class="error" data-err="diastolic_bp"></div>
+            </div>
+            <div class="field">
+              <label for="sedentary_hours_per_day">ساعت بی‌تحرکی در روز</label>
+              <input
+                id="sedentary_hours_per_day"
+                name="sedentary_hours_per_day"
+                type="number"
+                min="0"
+                max="18"
+                step="0.1"
+                required
+              />
+              <div class="hint">بین 0 تا 18</div>
+              <div class="error" data-err="sedentary_hours_per_day"></div>
+            </div>
+            <div class="field">
+              <label for="triglycerides">تری‌گلیسیرید (mg/dL)</label>
+              <input
+                id="triglycerides"
+                name="triglycerides"
+                type="number"
+                min="25"
+                max="800"
+                step="1"
+                required
+              />
+              <div class="hint">بین 25 تا 800</div>
+              <div class="error" data-err="triglycerides"></div>
+            </div>
+            <div class="field">
+              <label for="sleep_hours_per_day"
+                >میانگین خواب روزانه (ساعت)</label
+              >
+              <input
+                id="sleep_hours_per_day"
+                name="sleep_hours_per_day"
+                type="number"
+                min="4"
+                max="15"
+                step="0.1"
+                required
+              />
+              <div class="hint">بین 4 تا 15</div>
+              <div class="error" data-err="sleep_hours_per_day"></div>
+            </div>
+            <div class="field">
+              <label for="heart_rate">ضربان قلب (bpm)</label>
+              <input
+                id="heart_rate"
+                name="heart_rate"
+                type="number"
+                min="30"
+                max="120"
+                step="1"
+                required
+              />
+              <div class="hint">بین 30 تا 120</div>
+              <div class="error" data-err="heart_rate"></div>
+            </div>
+            <div class="field">
+              <label for="exercise_hours_per_week">ساعت ورزش در هفته</label>
+              <input
+                id="exercise_hours_per_week"
+                name="exercise_hours_per_week"
+                type="number"
+                min="0"
+                max="20"
+                step="0.1"
+                required
+              />
+              <div class="hint">بین 0 تا 20</div>
+              <div class="error" data-err="exercise_hours_per_week"></div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="submit-btn" type="submit">پیش‌بینی</button>
+            <button class="ghost" type="reset">پاک‌سازی</button>
+            <span id="busy" class="hint" style="display: none"
+              >در حال ارسال...</span
+            >
+          </div>
+        </form>
+      </div>
+
+      <div id="feedback" class="card" style="margin-top: 16px; display: none">
+        <div id="toast" class="toast" style="display: none"></div>
+        <div class="result" id="result" style="display: none">
+          <div id="risk-badge" class="badge">وضعیت</div>
+          <div id="message" style="font-size: 15px"></div>
+          <div class="confidence">
+            درصد اطمینان: <strong id="prob"></strong>%
+          </div>
+        </div>
+        <div class="footer">
+          تذکر: این ابزار برای کمک به تصمیم‌گیری بالینی است و جایگزین تشخیص
+          پزشکی نیست.
+        </div>
+      </div>
+    </div>
+
+    <!-- jQuery CDN -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+      $(function () {
+        // پیام‌های دوستانه
+        const safeMessages = [
+          "فعلاً نشانه‌ای از ریسک بالای حمله قلبی دیده نمی‌شود.",
+          "وضعیت شما امیدوارکننده است؛ ریسک قابل‌توجهی مشاهده نشد.",
+          "به نظر می‌رسد در حال حاضر در محدوده ایمن هستیم.",
+          "نتیجه مطمئن‌کننده است؛ ریسک بالا مشاهده نشد.",
+        ];
+        const riskMessages = [
+          "علائم نشان از ریسک قابل‌توجه حمله قلبی دارد؛ لطفاً جدی بگیرید.",
+          "مدل احتمال ریسک بالاتر را گزارش کرده است؛ ارزیابی بالینی توصیه می‌شود.",
+          "نشانه‌هایی از خطر وجود دارد؛ پیشنهاد می‌شود بررسی‌های تکمیلی انجام شود.",
+          "ریسک مطرح است؛ لطفاً مداخله و پایش دقیق را در نظر بگیرید.",
+        ];
+        const fieldLabels = {
+          bmi: "BMI",
+          age: "سن",
+          cholesterol: "کلسترول تام",
+          income: "درآمد",
+          systolic_bp: "فشارخون سیستولیک",
+          diastolic_bp: "فشارخون دیاستولیک",
+          sedentary_hours_per_day: "ساعت بی‌تحرکی",
+          triglycerides: "تری‌گلیسیرید",
+          sleep_hours_per_day: "ساعت خواب",
+          heart_rate: "ضربان قلب",
+          exercise_hours_per_week: "ساعت ورزش در هفته",
+        };
+
+        const $form = $("#risk-form");
+        const $feedback = $("#feedback");
+        const $toast = $("#toast");
+        const $resultBox = $("#result");
+        const $badge = $("#risk-badge");
+        const $message = $("#message");
+        const $prob = $("#prob");
+        const $submit = $("#submit-btn");
+        const $busy = $("#busy");
+
+        function setBusy(on) {
+          $submit.prop("disabled", on);
+          $busy.toggle(on);
+        }
+        function clearErrors() {
+          $(".error").text("");
+          $toast.hide().text("");
+        }
+        function showToast(msg) {
+          $feedback.show();
+          $toast.text(msg).show();
+        }
+        function showResult(isRisk, probVal) {
+          $feedback.show();
+          $resultBox.show();
+          $toast.hide();
+
+          const arr = isRisk ? riskMessages : safeMessages;
+          const txt = arr[Math.floor(Math.random() * arr.length)];
+          $message.text(txt);
+          $prob.text(Number(probVal || 0).toFixed(2));
+
+          if (isRisk) {
+            $badge
+              .text("در معرض خطر")
+              .removeClass("success")
+              .addClass("danger")
+              .addClass("badge");
+          } else {
+            $badge
+              .text("محدوده ایمن")
+              .removeClass("danger")
+              .addClass("success")
+              .addClass("badge");
+          }
+        }
+
+        function clientValidate() {
+          let ok = true;
+          clearErrors();
+          $form.find("input").each(function () {
+            const $inp = $(this);
+            const name = $inp.attr("name");
+            const label = fieldLabels[name] || name;
+            const val = $inp.val();
+
+            if (val === "" || val === null) {
+              ok = false;
+              $(`[data-err="${name}"]`).text(`${label} الزامی است.`);
+              return;
+            }
+            const v = Number(val);
+            const min = $inp.attr("min");
+            const max = $inp.attr("max");
+            if (min !== undefined && min !== "" && v < Number(min)) {
+              ok = false;
+              $(`[data-err="${name}"]`).text(`${label} باید ≥ ${min} باشد.`);
+            }
+            if (max !== undefined && max !== "" && v > Number(max)) {
+              ok = false;
+              $(`[data-err="${name}"]`).text(`${label} باید ≤ ${max} باشد.`);
+            }
+          });
+          return ok;
+        }
+
+        // مپ کردن خطای 422 FastAPI
+        function handle422(detail) {
+          if (!Array.isArray(detail)) return;
+          const general = [];
+          detail.forEach(function (err) {
+            const loc = Array.isArray(err.loc) ? err.loc : [];
+            const field = loc[loc.length - 1];
+            const label = fieldLabels[field] || field;
+            const ctx = err.ctx || {};
+            let msg = err.msg;
+
+            if (ctx && (ctx.ge !== undefined || ctx.le !== undefined)) {
+              const ge = ctx.ge !== undefined ? `≥ ${ctx.ge}` : "";
+              const le = ctx.le !== undefined ? `≤ ${ctx.le}` : "";
+              const range = [ge, le].filter(Boolean).join(" و ");
+              msg = `${label} باید ${range} باشد.`;
+            } else if (ctx && (ctx.gt !== undefined || ctx.lt !== undefined)) {
+              const gt = ctx.gt !== undefined ? `> ${ctx.gt}` : "";
+              const lt = ctx.lt !== undefined ? `< ${ctx.lt}` : "";
+              const range = [gt, lt].filter(Boolean).join(" و ");
+              msg = `${label} باید ${range} باشد.`;
+            } else if (err.type && String(err.type).includes("type_error")) {
+              msg = `${label} مقدار عددی معتبر نیست.`;
+            }
+
+            const $fieldErr = $(`[data-err="${field}"]`);
+            if ($fieldErr.length) {
+              $fieldErr.text(msg);
+            } else {
+              general.push(msg);
+            }
+          });
+          if (general.length) {
+            showToast(general.join(" | "));
+          } else {
+            $feedback.show();
+          }
+        }
+
+        $form.on("submit", function (e) {
+          e.preventDefault();
+          if (!clientValidate()) {
+            $feedback.show();
+            showToast("برخی فیلدها نیاز به اصلاح دارند.");
+            return;
+          }
+
+          const data = {
+            bmi: parseInt($("#bmi").val(), 10),
+            age: parseInt($("#age").val(), 10),
+            cholesterol: parseInt($("#cholesterol").val(), 10),
+            income: parseInt($("#income").val(), 10),
+            systolic_bp: parseFloat($("#systolic_bp").val()),
+            diastolic_bp: parseFloat($("#diastolic_bp").val()),
+            sedentary_hours_per_day: parseFloat(
+              $("#sedentary_hours_per_day").val()
+            ),
+            triglycerides: parseInt($("#triglycerides").val(), 10),
+            sleep_hours_per_day: parseFloat($("#sleep_hours_per_day").val()),
+            heart_rate: parseInt($("#heart_rate").val(), 10),
+            exercise_hours_per_week: parseFloat(
+              $("#exercise_hours_per_week").val()
+            ),
+          };
+
+          setBusy(true);
+          clearErrors();
+
+          $.ajax({
+            url: "/predict", // در صورت نیاز تغییر دهید
+            method: "POST",
+            contentType: "application/json",
+            dataType: "json",
+            data: JSON.stringify(data),
+          })
+            .done(function (payload) {
+              const isRisk = Boolean(payload.prediction);
+              const prob = Number(payload.probability || 0);
+              showResult(isRisk, prob);
+            })
+            .fail(function (jqXHR) {
+              const ct =
+                (jqXHR.getResponseHeader &&
+                  jqXHR.getResponseHeader("Content-Type")) ||
+                "";
+              let payload = {};
+              if (ct.includes("application/json") && jqXHR.responseJSON) {
+                payload = jqXHR.responseJSON;
+              }
+              if (jqXHR.status === 422) {
+                handle422(payload.detail || []);
+              } else {
+                const msg =
+                  (payload.detail &&
+                    payload.detail[0] &&
+                    payload.detail[0].msg) ||
+                  payload.message ||
+                  "لطفاً بعداً تلاش کنید.";
+                showToast(`خطای سرور (${jqXHR.status || "?"}): ${msg}`);
+              }
+            })
+            .always(function () {
+              setBusy(false);
+            });
+        });
+
+        $form.on("reset", function () {
+          setTimeout(function () {
+            clearErrors();
+            $feedback.hide();
+            $resultBox.hide();
+          }, 0);
+        });
+      });
+    </script>
+  </body>
+</html>
